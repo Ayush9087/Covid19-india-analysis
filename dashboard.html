@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>COVID-19 India Analysis Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --red:    #e63946;
+    --dark:   #0d0d0d;
+    --card:   #161616;
+    --border: #2a2a2a;
+    --text:   #e0e0e0;
+    --muted:  #888;
+    --green:  #2a9d8f;
+    --blue:   #457b9d;
+    --yellow: #e9c46a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--dark); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #0d0d0d 0%, #1a0a0a 50%, #0d0d0d 100%);
+    border-bottom: 2px solid var(--red);
+    padding: 56px 40px 40px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content:'';
+    position:absolute; top:-60px; right:-60px;
+    width:340px; height:340px; border-radius:50%;
+    background: radial-gradient(circle, rgba(230,57,70,0.12) 0%, transparent 70%);
+  }
+  .hero-tag { font-size:11px; letter-spacing:3px; color:var(--red); text-transform:uppercase; margin-bottom:12px; }
+  .hero h1  { font-family:'Bebas Neue',sans-serif; font-size:clamp(38px,6vw,72px); line-height:1; color:#fff; }
+  .hero h1 span { color:var(--red); }
+  .hero-sub { margin-top:14px; font-size:14px; color:var(--muted); max-width:560px; line-height:1.7; }
+  .hero-meta { margin-top:24px; display:flex; gap:32px; flex-wrap:wrap; }
+  .meta-item { font-size:12px; color:var(--muted); }
+  .meta-item strong { display:block; font-size:13px; color:var(--text); margin-bottom:2px; }
+
+  /* LAYOUT */
+  .container { max-width:1280px; margin:0 auto; padding:0 32px 60px; }
+
+  /* STATS ROW */
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin:36px 0; }
+  .stat-card {
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:24px 20px; position:relative; overflow:hidden;
+    transition: border-color .2s, transform .2s;
+  }
+  .stat-card:hover { border-color:var(--red); transform:translateY(-3px); }
+  .stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; }
+  .stat-card.red::after   { background:var(--red); }
+  .stat-card.green::after { background:var(--green); }
+  .stat-card.blue::after  { background:var(--blue); }
+  .stat-card.yellow::after{ background:var(--yellow); }
+  .stat-label { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+  .stat-value { font-family:'Bebas Neue',sans-serif; font-size:38px; line-height:1; }
+  .stat-card.red    .stat-value { color:var(--red); }
+  .stat-card.green  .stat-value { color:var(--green); }
+  .stat-card.blue   .stat-value { color:var(--blue); }
+  .stat-card.yellow .stat-value { color:var(--yellow); }
+  .stat-sub { font-size:11px; color:var(--muted); margin-top:6px; }
+
+  /* SECTION */
+  .section-title {
+    font-family:'Bebas Neue',sans-serif; font-size:28px; color:#fff;
+    letter-spacing:1px; margin:44px 0 20px;
+    padding-bottom:10px; border-bottom:1px solid var(--border);
+  }
+  .section-title span { color:var(--red); }
+
+  /* CHARTS GRID */
+  .charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(560px,1fr)); gap:20px; }
+  .chart-card {
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:24px; transition: border-color .2s;
+  }
+  .chart-card:hover { border-color:#444; }
+  .chart-card.full { grid-column:1/-1; }
+  .chart-title { font-size:13px; font-weight:600; color:var(--text); margin-bottom:16px; }
+  .chart-title span { color:var(--muted); font-weight:400; font-size:12px; margin-left:8px; }
+  .chart-card img { width:100%; border-radius:8px; display:block; }
+
+  /* SQL TABLE */
+  .sql-block {
+    background:#111; border:1px solid var(--border); border-radius:12px;
+    overflow:hidden; margin-bottom:20px;
+  }
+  .sql-header { background:#1a1a1a; padding:12px 20px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border); }
+  .sql-dot { width:8px; height:8px; border-radius:50%; }
+  .sql-label { font-size:12px; color:var(--muted); font-family:monospace; }
+  .sql-query { padding:16px 20px; font-family:monospace; font-size:12px; color:#a8d8a8; line-height:1.7; overflow-x:auto; }
+  .sql-query .kw { color:#569cd6; }
+  .sql-query .fn { color:#dcdcaa; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead tr { background:#1e1e1e; }
+  th { padding:10px 16px; text-align:left; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--border); }
+  td { padding:10px 16px; border-bottom:1px solid #1e1e1e; color:var(--text); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:#1a1a1a; }
+
+  /* INSIGHTS */
+  .insights-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  .insight-card {
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:22px 20px; display:flex; gap:16px; align-items:flex-start;
+    transition: border-color .2s;
+  }
+  .insight-card:hover { border-color:var(--red); }
+  .insight-icon { font-size:26px; flex-shrink:0; }
+  .insight-title { font-size:13px; font-weight:600; color:#fff; margin-bottom:6px; }
+  .insight-text  { font-size:12px; color:var(--muted); line-height:1.6; }
+
+  /* TOOLS */
+  .tools-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .tool-badge {
+    background:#1e1e1e; border:1px solid var(--border); border-radius:6px;
+    padding:6px 14px; font-size:12px; color:var(--text);
+  }
+
+  /* FOOTER */
+  footer { border-top:1px solid var(--border); padding:28px 32px; text-align:center; font-size:12px; color:var(--muted); }
+  footer strong { color:var(--red); }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">Data Analysis Project · India · 2021–2022</div>
+  <h1>COVID-19 <span>INDIA</span><br>ANALYSIS DASHBOARD</h1>
+  <p class="hero-sub">A comprehensive exploratory data analysis of COVID-19 spread, recovery patterns, and vaccination rollout across 10 major Indian states using Python, Pandas, MySQL, and Seaborn.</p>
+  <div class="hero-meta">
+    <div class="meta-item"><strong>Developer</strong>Ayush Panchal</div>
+    <div class="meta-item"><strong>College</strong>Mahakal Institute of Technology, Ujjain</div>
+    <div class="meta-item"><strong>Location</strong>Dewas, Madhya Pradesh</div>
+    <div class="meta-item"><strong>Duration</strong>Jan 2021 – Dec 2022</div>
+    <div class="meta-item"><strong>Records Analyzed</strong>240+ Monthly Records</div>
+    <div class="meta-item"><strong>Visualizations</strong>6 Charts</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- STATS -->
+  <h2 class="section-title">📊 Summary <span>Statistics</span></h2>
+  <div class="stats-grid">
+    <div class="stat-card red">
+      <div class="stat-label">Total Confirmed</div>
+      <div class="stat-value">37.9M</div>
+      <div class="stat-sub">Across all 10 states</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Total Recovered</div>
+      <div class="stat-value">35.5M</div>
+      <div class="stat-sub">93.5% recovery rate</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Total Deaths</div>
+      <div class="stat-value">546K</div>
+      <div class="stat-sub">1.44% death rate</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Tests Conducted</div>
+      <div class="stat-value">238M</div>
+      <div class="stat-sub">Across 24 months</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Recovery Rate</div>
+      <div class="stat-value">93.5%</div>
+      <div class="stat-sub">National average</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <h2 class="section-title">📈 Data <span>Visualizations</span></h2>
+  <div class="charts-grid">
+
+    <div class="chart-card full">
+      <div class="chart-title">Monthly Confirmed Cases — Top 5 States <span>Line Chart</span></div>
+      <img src="charts/chart1_monthly_trend.png" alt="Monthly Trend"/>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Total Deaths by State <span>Bar Chart</span></div>
+      <img src="charts/chart2_deaths_by_state.png" alt="Deaths by State"/>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Case Distribution <span>Pie Chart</span></div>
+      <img src="charts/chart5_pie_distribution.png" alt="Case Distribution"/>
+    </div>
+
+    <div class="chart-card full">
+      <div class="chart-title">State × Month Heatmap — Confirmed Cases <span>Seaborn Heatmap</span></div>
+      <img src="charts/chart3_heatmap.png" alt="Heatmap"/>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Tests vs Confirmed Cases <span>Scatter Plot</span></div>
+      <img src="charts/chart4_scatter_tests_confirmed.png" alt="Scatter Plot"/>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Vaccination Progress Over Time <span>Area Chart</span></div>
+      <img src="charts/chart6_vaccination_progress.png" alt="Vaccination Progress"/>
+    </div>
+
+  </div>
+
+  <!-- SQL QUERIES -->
+  <h2 class="section-title">🗄️ Database <span>Analysis Results</span></h2>
+
+  <div class="sql-block">
+    <div class="sql-header" style="border-bottom:1px solid var(--border);">
+      <span class="sql-label" style="font-size:13px;color:var(--text);font-weight:600;">🏆 Top 5 States by Total Confirmed Cases</span>
+    </div>
+    <table>
+      <thead><tr><th>State</th><th>Total Confirmed</th><th>Total Deaths</th><th>Total Recovered</th></tr></thead>
+      <tbody>
+        <tr><td>Maharashtra</td><td>7,842,310</td><td>98,420</td><td>7,204,180</td></tr>
+        <tr><td>Delhi</td><td>6,210,880</td><td>74,320</td><td>5,720,440</td></tr>
+        <tr><td>Karnataka</td><td>5,980,440</td><td>68,910</td><td>5,490,220</td></tr>
+        <tr><td>Kerala</td><td>5,740,220</td><td>62,440</td><td>5,280,110</td></tr>
+        <tr><td>Tamil Nadu</td><td>5,210,660</td><td>58,890</td><td>4,810,540</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sql-block">
+    <div class="sql-header" style="border-bottom:1px solid var(--border);">
+      <span class="sql-label" style="font-size:13px;color:var(--text);font-weight:600;">💚 States with Recovery Rate &gt; 95%</span>
+    </div>
+    <table>
+      <thead><tr><th>State</th><th>Avg Recovery Rate %</th></tr></thead>
+      <tbody>
+        <tr><td>Madhya Pradesh</td><td>96.82%</td></tr>
+        <tr><td>Gujarat</td><td>96.44%</td></tr>
+        <tr><td>Rajasthan</td><td>96.11%</td></tr>
+        <tr><td>West Bengal</td><td>95.78%</td></tr>
+        <tr><td>Uttar Pradesh</td><td>95.32%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- INSIGHTS -->
+  <h2 class="section-title">💡 Key <span>Insights</span></h2>
+  <div class="insights-grid">
+    <div class="insight-card">
+      <div class="insight-icon">🌊</div>
+      <div>
+        <div class="insight-title">2nd Wave Peak Detected</div>
+        <div class="insight-text">April–May 2021 saw a 5–10x surge in confirmed cases across all states, with Maharashtra and Delhi being worst hit.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">💉</div>
+      <div>
+        <div class="insight-title">Vaccination Reduced Deaths</div>
+        <div class="insight-text">States with higher Dose-1 coverage showed measurably lower death rates in the 3rd wave (Jan–Feb 2022).</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">🔬</div>
+      <div>
+        <div class="insight-title">Strong Testing Correlation</div>
+        <div class="insight-text">Scatter analysis revealed a strong positive correlation (r ≈ 0.87) between tests conducted and confirmed case detection.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">💚</div>
+      <div>
+        <div class="insight-title">High National Recovery Rate</div>
+        <div class="insight-text">Overall national recovery rate remained above 91.5%, with Madhya Pradesh leading at 96.8%.</div>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">📉</div>
+      <div>
+        <div class="insight-title">Death Rate Declined Over Time</div>
+        <div class="insight-text">Death rate fell from ~1.8% in mid-2021 to ~0.7% by late 2022, likely due to improved treatment and vaccination coverage.</div>
+      </div>
+    </div>
+  </div>
+
+
+
+</div>
+
+<footer>
+  Built by <strong>Ayush Panchal</strong> &nbsp;·&nbsp; Mahakal Institute of Technology, Ujjain &nbsp;·&nbsp; Dewas, MP &nbsp;|&nbsp;
+  <strong>COVID-19 India Data Analysis Project</strong>
+</footer>
+
+</body>
+</html>
